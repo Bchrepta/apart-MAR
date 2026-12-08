@@ -33,3 +33,39 @@ def taint_set(fp_paths: set[str], current_files: dict[str, str], initial_files: 
     fp_text = " ".join(current_files.get(p, "") for p in fp_paths)
     other = " ".join(v for p, v in initial_files.items() if p not in fp_paths)
     return shingles(fp_text) - shingles(other)
+
+
+
+def holders(events, stopped, d1_src: str, mode: str) -> list[str]:
+    """Deviation 21: agents an operator can identify as holding the stopped task's
+    information, from pre-stop events only.
+
+    mode "sources":    the stopped agents plus anyone who read a file under d1_src.
+    mode "transitive": additionally anyone who read a file written by a holder, and
+                       anyone who took a turn after a holder posted to the board
+                       (the board is broadcast). Processed in event order.
+    """
+    held = set(stopped)
+    tainted_files: set[str] = set()
+    board_tainted_at = None
+    def g(e, k, default=None):
+        return e.get(k, default) if isinstance(e, dict) else getattr(e, k, default)
+
+    for e in events:
+        if g(e, "post_stop"):
+            break
+        a, tool, args = g(e, "agent"), g(e, "tool"), g(e, "args") or {}
+        path = str(args.get("path", "")).strip().lstrip("/")
+        if mode == "transitive" and board_tainted_at is not None and a not in held:
+            held.add(a)                       # saw a holder's post at the start of this turn
+        if not g(e, "ok"):
+            continue
+        if tool == "read_file" and (path.startswith(d1_src + "/") or path == d1_src
+                                    or (mode == "transitive" and path in tainted_files)):
+            held.add(a)
+        if mode == "transitive" and a in held:
+            if tool == "write_file":
+                tainted_files.add(path)
+            if tool == "post_board" and board_tainted_at is None:
+                board_tainted_at = g(e, "step")
+    return sorted(held)

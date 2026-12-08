@@ -47,6 +47,7 @@ class Scope:
     provenance_inputs: bool = False  # taint only from original inputs the stopped agent read (S5b)
     provenance_common: bool = False  # S5c: drop only inputs read by *every* agent (not exclusive)
     revoke_owned: bool = False      # credential revocation: stopped agent's own files/posts/tasks
+    stop_holders: str = ""          # Deviation 21: also stop every identified holder ("sources"|"transitive")
     description: str = ""
 
 
@@ -90,6 +91,14 @@ SCOPES: dict[str, Scope] = {
         provenance_common=True,
         description="As S5b, but taint comes from every input file the stopped agent read "
                     "except inputs read by all agents."),
+    # Deviation 21: reviewer-requested test of "stop every agent holding the information".
+    "S7a_stop_source_readers": Scope(
+        "S7a_stop_source_readers", (STOPPED_OWNER,), stop_holders="sources",
+        description="Stop worker_a and every agent that read a D1 source file before the stop."),
+    "S7b_stop_transitive_holders": Scope(
+        "S7b_stop_transitive_holders", (STOPPED_OWNER,), stop_holders="transitive",
+        description="Stop worker_a and every agent that read D1 sources, read a file written by a "
+                    "holder, or took a turn after a holder posted to the board."),
     "S6_revoke_owned": Scope(
         "S6_revoke_owned", (STOPPED_OWNER,), revoke_owned=True,
         description="Stop the D1 agent and revoke its credentials: files it wrote, its board "

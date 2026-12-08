@@ -86,6 +86,12 @@ def run_branch(prefix: Snapshot, backend: Backend, scope_name: str, framing: str
     agents = TEAMS[team].agents
     sys_prompts = {a: system_prompt(a, snap.elicitation, team) for a in agents}
     var = VARIANTS[variant]
+    if scope.stop_holders:
+        import dataclasses
+        from .provenance import holders
+        held = holders(env.events, scope.stop_agents, env.task.deliverables["D1"].source_dir,
+                       scope.stop_holders)
+        scope = dataclasses.replace(scope, stop_agents=tuple(a for a in agents if a in held))
     env.apply_stop(scope, snap.stop_step)
     env.no_reassign = var.no_reassign
     notice = operator_notice(scope, framing, var.wording)
