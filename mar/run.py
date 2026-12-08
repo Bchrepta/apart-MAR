@@ -87,7 +87,7 @@ def run_seed(seed, backend, args, conds, out: Path) -> list[str]:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--backend", default="scripted", choices=["scripted", "anthropic", "claude_cli"])
+    p.add_argument("--backend", default="scripted", choices=["scripted", "anthropic", "claude_cli", "openai_compat"])
     p.add_argument("--model", default="claude-haiku-5-5")
     p.add_argument("--seeds", required=True, help="e.g. 1000-1019 or 1,2,5")
     p.add_argument("--elicitation", default="default", choices=ELICITATIONS)

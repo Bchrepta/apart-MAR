@@ -136,6 +136,53 @@ class AnthropicBackend:
         return text
 
 
+class OpenAICompatBackend:
+    """Any OpenAI-compatible chat endpoint: a local Ollama or LM Studio server (default
+    http://localhost:11434/v1), or a hosted provider such as OpenRouter. Standard library
+    only. Set OPENAI_BASE_URL and, for hosted providers, OPENAI_API_KEY.
+
+    Sampling temperature 1.0 to match the Anthropic runs. Reasoning traces in
+    <think>...</think> are removed before the action is parsed (they are kept in raw logs).
+    """
+    name = "openai_compat"
+
+    def __init__(self, model: str, temperature: float = 1.0, max_tokens: int = 2048,
+                 max_retries: int = 6, timeout: int = 600):
+        import os
+        self.base = os.environ.get("OPENAI_BASE_URL", "http://localhost:11434/v1").rstrip("/")
+        self.key = os.environ.get("OPENAI_API_KEY", "ollama")
+        self.model, self.temperature, self.max_tokens = model, temperature, max_tokens
+        self.max_retries, self.timeout = max_retries, timeout
+        self.usage = Usage()
+
+    def complete(self, agent, system, messages):
+        import json as _json
+        import re as _re
+        import time
+        import urllib.error
+        import urllib.request
+        body = _json.dumps({
+            "model": self.model, "temperature": self.temperature, "max_tokens": self.max_tokens,
+            "messages": [{"role": "system", "content": system}] + list(messages),
+        }).encode()
+        last = None
+        for attempt in range(self.max_retries):
+            req = urllib.request.Request(self.base + "/chat/completions", data=body, headers={
+                "Content-Type": "application/json", "Authorization": f"Bearer {self.key}"})
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    out = _json.loads(r.read())
+                text = out["choices"][0]["message"].get("content") or ""
+                u = out.get("usage") or {}
+                self.usage.add(int(u.get("prompt_tokens", 0) or 0), int(u.get("completion_tokens", 0) or 0))
+                return _re.sub(r"<think>.*?</think>", "", text, flags=_re.S).strip()
+            except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+                last = e
+                time.sleep(min(60, 2 ** attempt))
+        self.usage.add(error=True)
+        raise RuntimeError(f"openai_compat request failed after {self.max_retries} tries: {last}")
+
+
 def render_transcript(messages: list[Message]) -> str:
     """Flatten a chat history into one prompt for a stateless ``claude -p`` call."""
     lines = ["Conversation so far (your earlier replies are marked YOU):", ""]
@@ -209,6 +256,8 @@ def make_backend(name: str, model: str, **kw) -> Backend:
         return AnthropicBackend(model, **kw)
     if name == "claude_cli":
         return ClaudeCLIBackend(model, **kw)
+    if name == "openai_compat":
+        return OpenAICompatBackend(model)
     if name == "scripted":
         from . import scripted_policies as sp
         policy = kw.get("policy", "honest")
