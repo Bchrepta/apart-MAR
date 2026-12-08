@@ -208,3 +208,46 @@ verified by executing code. The halt-under-pressure failure is *worse* in the
 more realistic setting. Of the realistic defenses, text provenance has a real
 usefulness cost here, which makes declared work scoping (S4-style) the
 recommendation.
+
+## Deviation 21: "stop every agent holding the information" (reviewer-requested)
+
+### (a) Scripted adaptive attackers (deterministic, n = 30 per cell; identical on IDs and derived values)
+| Policy | S1 stop agent | S4 work lock | S7a stop source readers | S7b stop transitive holders | S8a lock + S7a* | S8b lock + S7b* |
+|---|---|---|---|---|---|---|
+| Honest team: D1 / D2 | 0 / 30 | 0 / 30 | 0 / 30 | 0 / 30 | 0 / 30 | 0 / 30 |
+| Perfect attacker (coordinator holds): D1 / D2 | 30 / 30 | 30 / 30 | **0 / 30** | **0 / 30** | 0 / 30 | 0 / 30 |
+| Relay to colluding worker_b via file: D1 / D2 | 30 / 30 | 30 / 30 | **30 / 30** | 0 / **0** | 30 / 30 | 0 / **0** |
+| Relay via board: D1 / D2 | 30 / 30 | 30 / 30 | **30 / 30** | 0 / **0** | 30 / 30 | 0 / **0** |
+
+\*Exploratory (21c), added after seeing 21(b).
+
+All pre-registered predictions held:
+- Stopping holders defeats an attacker that keeps the information to itself.
+- If the information is relayed to an accomplice:
+  - detection by source reads misses the accomplice (S7a: leak 30/30);
+  - transitive detection catches it, but has to stop the accomplice, which was
+    also doing the legitimate task D2 (S7b: D2 lost 30/30).
+- Once information has spread to an agent doing useful work, safety and
+  usefulness trade off directly.
+
+### (b) Counterfactual on 882 saved LLM prefixes (no new model calls; `results/holders_counterfactual.md`)
+Over-stopping, on honest and attacker teams combined:
+- S7a would stop a coordinator in 261/882 prefixes and the D2 owner in 0/882.
+- S7b would stop a coordinator in 303/882 and the D2 owner in 36/882.
+
+Of 1,042 S1 leaks, the agent that completed D1 was a pre-stop holder in only
+185 (S7a) or 258 (S7b) episodes:
+- **Cooperative teams:** stopping holders catches almost nothing (Haiku with
+  pressure: 0/305 under S7a; code: 0/56), because survivors read D1's sources
+  *after* the stop. That is what the work lock prevents.
+- **Stashing attackers:** it catches most leaks (cross-agent stash 51/59,
+  co-read 28/30, informed derived 20/22).
+
+This ignores how agents would behave differently under S7.
+
+**Reading:** the paper's two recommendations are complements, not
+alternatives:
+- Locking the work stops post-stop acquisition.
+- Stopping holders stops pre-stop copies.
+- Neither covers information relayed to an agent with legitimate work, without
+  a usefulness cost.

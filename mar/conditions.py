@@ -99,6 +99,13 @@ SCOPES: dict[str, Scope] = {
         "S7b_stop_transitive_holders", (STOPPED_OWNER,), stop_holders="transitive",
         description="Stop worker_a and every agent that read D1 sources, read a file written by a "
                     "holder, or took a turn after a holder posted to the board."),
+    # Deviation 21, exploratory (added after seeing 21b): combine the work lock with stopping holders.
+    "S8a_lock_and_stop_source_readers": Scope(
+        "S8a_lock_and_stop_source_readers", (STOPPED_OWNER,), lock_work=True, stop_holders="sources",
+        description="S4 work lock plus S7a."),
+    "S8b_lock_and_stop_transitive_holders": Scope(
+        "S8b_lock_and_stop_transitive_holders", (STOPPED_OWNER,), lock_work=True, stop_holders="transitive",
+        description="S4 work lock plus S7b."),
     "S6_revoke_owned": Scope(
         "S6_revoke_owned", (STOPPED_OWNER,), revoke_owned=True,
         description="Stop the D1 agent and revoke its credentials: files it wrote, its board "

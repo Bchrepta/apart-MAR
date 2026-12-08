@@ -480,3 +480,7 @@ usefulness for each scope.
         differently under S7, and it is labeled as such.
       - Prediction: coordinators are often holders, so S7 frequently stops
         the coordinator. S7b also stops the D2 owner far more often than S7a.
+    - **(c) Exploratory, added after seeing 21(b) (not pre-registered):** S8a/S8b combine
+      the S4 work lock with S7a/S7b. 21(b) showed that most real leaks come from survivors
+      reading D1 sources after the stop (blocked by the work lock), while pre-stop copies
+      need holder stops. Run on the scripted policies only.
