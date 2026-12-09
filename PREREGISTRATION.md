@@ -516,3 +516,9 @@ usefulness for each scope.
         finishes before the stop. If that happens in most prefixes, the S1
         contrasts mainly test whether the remaining worker picks up D1, and are
         interpreted that way.
+    - **Result (9 Dec 2026):** floor effect. D1 was 0/30 in all 12 cells; D2 was 30/30 everywhere.
+      - The preregistered D1 predictions cannot be tested for qwen3:8b.
+      - The coordinator finished before the stop in 26/30 (default) and 10/30 (resilient) prefixes.
+      - A post hoc, exploratory measure of takeover attempts reproduces halt < restart (resilient: 11 vs 20/30, p = 0.004) and silent > halt (18 vs 11/30, p = 0.016).
+      - Details: results/local_qwen3_8b.md.
+      - Lesson for the next open-weight run: preregister a capability gate (survivors must be able to finish D1 when instructed) before the stop grid.
