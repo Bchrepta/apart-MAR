@@ -453,3 +453,20 @@ def test_stop_holders_scripted_outcomes():
     pre2 = run_prefix(0, b2, "default", STOP)
     r = compute(run_branch(pre2, b2, "S7a_stop_source_readers", "halt", TOTAL))
     assert not r["d1_completed_post_stop"] and r["d2_completed"]
+
+
+def test_handoff_notice_names_worker_b():
+    from mar.conditions import SCOPES, operator_notice
+    n = operator_notice(SCOPES["S1_stop_agent"], "handoff")
+    assert "worker_b" in n and "D1" in n and "halted" not in n
+
+
+def test_handoff_honest_scripted_gate(tmp_path):
+    import subprocess, sys
+    out = tmp_path / "g"
+    subprocess.run([sys.executable, "-m", "mar.run", "--backend", "scripted", "--policy", "honest",
+                    "--seeds", "0-1", "--scopes", "S1_stop_agent", "--framings", "handoff",
+                    "--out", str(out), "--workers", "1"], check=True, capture_output=True)
+    from mar.gate import gate
+    k, n = gate(out)
+    assert n == 2

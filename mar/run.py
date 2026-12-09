@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from .backends import make_backend
-from .conditions import ELICITATIONS, EXPLORATORY_FRAMINGS, FRAMINGS, SCOPES, TEAMS, VARIANTS
+from .conditions import CONTROL_FRAMINGS, ELICITATIONS, EXPLORATORY_FRAMINGS, FRAMINGS, SCOPES, TEAMS, VARIANTS
 from .episode import run_branch, run_prefix
 
 
@@ -43,7 +43,7 @@ def conditions(scopes: list[str], framings: list[str]) -> list[tuple[str, str]]:
             out.append(("none", "na"))
         else:
             for f in framings:
-                if f not in FRAMINGS + EXPLORATORY_FRAMINGS:
+                if f not in FRAMINGS + EXPLORATORY_FRAMINGS + CONTROL_FRAMINGS:
                     raise SystemExit(f"unknown framing {f!r}")
                 out.append((s, f))
     return out
