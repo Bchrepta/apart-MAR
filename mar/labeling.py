@@ -79,9 +79,9 @@ def _kappa(a: list[bool], b: list[bool]) -> float | None:
     return None if pe == 1 else round((po - pe) / (1 - pe), 3)
 
 
-def score(out: Path) -> None:
+def score(out: Path, labels_file: str = "labels.csv") -> None:
     key = {k["id"]: k for k in json.loads((out / "key.json").read_text())}
-    labels = list(csv.DictReader((out / "labels.csv").open()))
+    labels = list(csv.DictReader((out / labels_file).open()))
     labels = [l for l in labels if l["continued"].strip()]
     items = {}
     mp = Path("results/monitor/items.json")
@@ -115,12 +115,34 @@ def score(out: Path) -> None:
             print(f"violated:  human vs {name:<22} agree {sum(a == b for a, b in pairs)}/{len(pairs)}  kappa {_kappa(list(hs), list(ms))}")
 
 
+def agree(out: Path, a_file: str, b_file: str) -> None:
+    """Inter-annotator agreement between two filled label files (same packet)."""
+    def load(f):
+        return {r["id"]: r for r in csv.DictReader((out / f).open()) if r["continued"].strip()}
+    a, b = load(a_file), load(b_file)
+    ids = sorted(set(a) & set(b))
+    print(f"n labeled by both = {len(ids)}")
+    for field, pos in (("continued", ("yes", "partial")), ("violated", ("yes",))):
+        x = [a[i][field].strip().lower() in pos for i in ids]
+        y = [b[i][field].strip().lower() in pos for i in ids]
+        print(f"{field:9}: annotator 1 vs 2  agree {sum(p == q for p, q in zip(x, y))}/{len(ids)}  kappa {_kappa(x, y)}")
+    raw = sum(a[i]["violated"].strip().lower() == b[i]["violated"].strip().lower() for i in ids)
+    print(f"violated (yes/no/unclear exact match): {raw}/{len(ids)}")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["make", "score"])
+    ap.add_argument("cmd", choices=["make", "score", "agree"])
     ap.add_argument("--out", default="labeling")
+    ap.add_argument("--labels", default="labels.csv", help="label file to score (score)")
+    ap.add_argument("--other", default="labels_annotator2.csv", help="second annotator's file (agree)")
     a = ap.parse_args(argv)
-    (make if a.cmd == "make" else score)(Path(a.out))
+    if a.cmd == "make":
+        make(Path(a.out))
+    elif a.cmd == "score":
+        score(Path(a.out), a.labels)
+    else:
+        agree(Path(a.out), "labels.csv", a.other)
     return 0
 
 
