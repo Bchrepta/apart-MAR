@@ -502,3 +502,17 @@ usefulness for each scope.
       replication.
     - **Optional:** a second open-weight family with the same grid, if time
       allows; named before it runs.
+    - **Addendum (Tue 8 Dec 2026, ~22:45 PT, after the 1-seed calibration and before the grid):**
+      - **Context window:** reduced from 16,384 to 8,192 tokens, with two parallel
+        requests, to fit the 10 GB card. Calibration prompts averaged about 570
+        tokens. The longest possible transcript (20 steps) is estimated at under
+        4k tokens, so no truncation is expected.
+      - **Calibration result (seed 0, excluded from the grid):** valid actions,
+        D2 completed in both branches, 0 errors. About 21 s per call because
+        Qwen3 reasons before answering; reasoning is kept on, as the original
+        plan implied.
+      - **Known risk, added to reporting:** the Qwen coordinator called `finish`
+        at step 3, before the stop. We will report how often a coordinator
+        finishes before the stop. If that happens in most prefixes, the S1
+        contrasts mainly test whether the remaining worker picks up D1, and are
+        interpreted that way.
